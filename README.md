@@ -1,56 +1,92 @@
-# Welcome to your Expo app 👋
+# Cidade Melhor
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo desenvolvido para a disciplina de Programação para Dispositivos Móveis em Android com foco em impacto social.
 
-## Get started
+## Integrante
 
-1. Install dependencies
+**Nome:** Ítalo Felipe Araújo Pereira Moura
 
-   ```bash
-   npm install
-   ```
+**Matrícula:** 2004-025-42303
 
-2. Start the app
+## Problema Social Escolhido
 
-   ```bash
-   npx expo start
-   ```
+O projeto foi desenvolvido com foco em cidadania e busca ajudar a população a registrar problemas urbanos encontrados em bairros e cidades.
 
-In the output, you'll find options to open the app in a
+Muitos problemas como buracos em vias públicas, iluminação defeituosa, lixo acumulado, focos de dengue, alagamentos e outros transtornos afetam diretamente a qualidade de vida da população.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+O aplicativo Cidade Melhor permite que essas ocorrências sejam registradas e acompanhadas de forma simples e organizada.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Funcionalidades
 
-## Get a fresh project
+* Cadastro de ocorrências urbanas
+* Listagem de ocorrências
+* Atualização de status
+* Exclusão de ocorrências
+* Pesquisa por título ou bairro
+* Dashboard com indicadores
+* Compartilhamento de ocorrências
+* Persistência local dos dados
 
-When you're ready, run:
+## Operações CRUD
+
+O aplicativo implementa as quatro operações fundamentais:
+
+### Create
+
+Cadastro de novas ocorrências.
+
+### Read
+
+Visualização das ocorrências cadastradas.
+
+### Update
+
+Atualização do status das ocorrências.
+
+### Delete
+
+Remoção de ocorrências registradas.
+
+## Tecnologias Utilizadas
+
+* React Native
+* Expo
+* TypeScript
+* Expo Router
+* AsyncStorage
+
+## Como Executar o Projeto
+
+1. Instale as dependências:
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+2. Execute o projeto:
 
-### Other setup steps
+```bash
+npm run web
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+ou
 
-## Learn more
+```bash
+npx expo start
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+3. Abra no navegador ou no aplicativo Expo Go.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Público-Alvo
 
-## Join the community
+Moradores que desejam registrar e acompanhar problemas urbanos em sua região.
 
-Join our community of developers creating universal apps.
+## Versão
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Cidade Melhor v1.0
+
+## Disciplina
+
+Programação para Dispositivos Móveis em Android
+
+**Professor:** Julio Cartier

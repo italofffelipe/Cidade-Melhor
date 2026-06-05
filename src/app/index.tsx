@@ -1,61 +1,199 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+import { Occurrence } from '@/data/occurrences';
+import { carregarOcorrencias } from '@/services/occurrence-storage';
 
 export default function HomeScreen() {
+  const [ocorrencias, setOcorrencias] = useState<Occurrence[]>([]);
+
+  useEffect(() => {
+    async function carregarDados() {
+      const dados = await carregarOcorrencias();
+      setOcorrencias(dados);
+    }
+
+    carregarDados();
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      async function carregarDados() {
+        const dados = await carregarOcorrencias();
+        setOcorrencias(dados);
+      }
+
+      carregarDados();
+    }, [])
+  );
+
+  const totalOcorrencias = ocorrencias.length;
+
+  const totalPendentes = ocorrencias.filter(
+    (item) => item.status === 'Pendente'
+  ).length;
+
+  const totalAndamento = ocorrencias.filter(
+    (item) => item.status === 'Em Andamento'
+  ).length;
+
+  const totalResolvidas = ocorrencias.filter(
+    (item) => item.status === 'Resolvido'
+  ).length;
+
+  function obterCorStatus(status: string) {
+    switch (status) {
+      case 'Pendente':
+        return '#eab308';
+
+      case 'Em Andamento':
+        return '#f97316';
+
+      case 'Resolvido':
+        return '#22c55e';
+
+      default:
+        return '#ffffff';
+    }
+  }
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <ThemedView style={styles.heroSection}>
           <AnimatedIcon />
           <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
+            Cidade Melhor
           </ThemedText>
         </ThemedView>
 
         <ThemedText type="code" style={styles.code}>
-          get started
+          Registro de Problemas Urbanos
         </ThemedText>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
+        <ThemedView style={styles.dashboardContainer}>
+          <ThemedView
+            type="backgroundElement"
+            style={styles.dashboardCard}
+          >
+            <ThemedText type="subtitle">
+              {totalOcorrencias}
+            </ThemedText>
+
+            <ThemedText type="small">
+              Total
+            </ThemedText>
+          </ThemedView>
+
+          <ThemedView
+            type="backgroundElement"
+            style={styles.dashboardCard}
+          >
+            <ThemedText
+              type="subtitle"
+              style={{ color: '#eab308' }}
+            >
+              {totalPendentes}
+            </ThemedText>
+
+            <ThemedText type="small">
+              Pendentes
+            </ThemedText>
+          </ThemedView>
+
+          <ThemedView
+            type="backgroundElement"
+            style={styles.dashboardCard}
+          >
+            <ThemedText
+              type="subtitle"
+              style={{ color: '#f97316' }}
+            >
+              {totalAndamento}
+            </ThemedText>
+
+            <ThemedText type="small">
+              Andamento
+            </ThemedText>
+          </ThemedView>
+
+          <ThemedView
+            type="backgroundElement"
+            style={styles.dashboardCard}
+          >
+            <ThemedText
+              type="subtitle"
+              style={{ color: '#22c55e' }}
+            >
+              {totalResolvidas}
+            </ThemedText>
+
+            <ThemedText type="small">
+              Resolvidas
+            </ThemedText>
+          </ThemedView>
         </ThemedView>
 
-        {Platform.OS === 'web' && <WebBadge />}
+        <ThemedView
+          type="backgroundElement"
+          style={styles.stepContainer}
+        >
+          <ThemedText type="subtitle">
+            Últimas Ocorrências
+          </ThemedText>
+
+          {ocorrencias.length === 0 ? (
+            <ThemedText>
+              Nenhuma ocorrência cadastrada.
+            </ThemedText>
+          ) : (
+            ocorrencias
+              .slice()
+              .reverse()
+              .slice(0, 5)
+              .map((ocorrencia) => (
+                <ThemedView
+                  key={ocorrencia.id}
+                  style={[
+                    styles.ocorrenciaItem,
+                    {
+                      backgroundColor: 'transparent',
+                    },
+                  ]}
+                >
+                  <ThemedText
+                    style={{
+                      color: obterCorStatus(ocorrencia.status),
+                      fontWeight: '600',
+                    }}
+                  >
+                    ● {ocorrencia.titulo} - {ocorrencia.bairro}
+                  </ThemedText>
+
+                  <ThemedText
+                    type="small"
+                    style={styles.dataOcorrencia}
+                  >
+                    {ocorrencia.data}
+                  </ThemedText>
+                </ThemedView>
+              ))
+          )}
+        </ThemedView>
+
+        <ThemedText
+          type="small"
+          style={styles.versionText}
+        >
+          v1.0
+        </ThemedText>
       </SafeAreaView>
     </ThemedView>
   );
@@ -90,9 +228,35 @@ const styles = StyleSheet.create({
   },
   stepContainer: {
     gap: Spacing.three,
-    alignSelf: 'stretch',
+    alignSelf: 'center',
+    maxWidth: 350,
+    width: '100%',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.four,
     borderRadius: Spacing.four,
+  },
+  dashboardContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: Spacing.two,
+  },
+  dashboardCard: {
+    minWidth: 120,
+    alignItems: 'center',
+    padding: Spacing.three,
+    borderRadius: Spacing.three,
+  },
+  ocorrenciaItem: {
+    gap: 2,
+  },
+  dataOcorrencia: {
+    color: '#9ca3af',
+    marginLeft: 12,
+  },
+  versionText: {
+    color: '#6b7280',
+    textAlign: 'center',
+    marginTop: 12,
   },
 });

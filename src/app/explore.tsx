@@ -1,125 +1,377 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  TextInput,
+} from 'react-native';
 
-import { ExternalLink } from '@/components/external-link';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
-  const theme = useTheme();
+import { Occurrence, occurrences } from '@/data/occurrences';
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
+import {
+  carregarOcorrencias,
+  salvarOcorrencias,
+} from '@/services/occurrence-storage';
+
+export default function OccurrencesScreen() {
+  const [listaOcorrencias, setListaOcorrencias] =
+    useState<Occurrence[]>(occurrences);
+
+  const [filtroStatus, setFiltroStatus] =
+    useState('Total');
+
+  const [pesquisa, setPesquisa] =
+    useState('');
+
+  useEffect(() => {
+    async function carregarDados() {
+      const dadosSalvos = await carregarOcorrencias();
+
+      if (dadosSalvos.length > 0) {
+        setListaOcorrencias(dadosSalvos);
+      }
+    }
+
+    carregarDados();
+  }, []);
+
+  async function atualizarLista() {
+    const dadosSalvos = await carregarOcorrencias();
+
+    if (dadosSalvos.length > 0) {
+      setListaOcorrencias(dadosSalvos);
+    }
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      atualizarLista();
+    }, [])
+  );
+
+  async function excluirOcorrencia(id: number) {
+    const novaLista = listaOcorrencias.filter(
+      (ocorrencia) => ocorrencia.id !== id
+    );
+
+    setListaOcorrencias(novaLista);
+
+    await salvarOcorrencias(novaLista);
+  }
+
+  async function atualizarStatus(id: number) {
+    const novaLista = listaOcorrencias.map((ocorrencia) => {
+      if (ocorrencia.id !== id) {
+        return ocorrencia;
+      }
+
+      let novoStatus = 'Pendente';
+
+      if (ocorrencia.status === 'Pendente') {
+        novoStatus = 'Em Andamento';
+      } else if (ocorrencia.status === 'Em Andamento') {
+        novoStatus = 'Resolvido';
+      }
+
+      return {
+        ...ocorrencia,
+        status: novoStatus,
+      };
+    });
+
+    setListaOcorrencias(novaLista);
+
+    await salvarOcorrencias(novaLista);
+  }
+
+  async function compartirOcorrencia(ocorrencia: Occurrence) {
+    try {
+      let messageInicial = '';
+
+      if (ocorrencia.status === 'Pendente') {
+        messageInicial =
+          '⚠️ Ocorrência registrada através do aplicativo Cidade Melhor.\n\nEsta solicitação ainda aguarda atendimento.';
+      } else if (ocorrencia.status === 'Em Andamento') {
+        messageInicial =
+          '🚧 Ocorrência registrada através do aplicativo Cidade Melhor.\n\nEsta solicitação está em acompanhamento.';
+      } else {
+        messageInicial =
+          '✅ Ocorrência registrada através do aplicativo Cidade Melhor.\n\nEsta solicitação foi resolvida.';
+      }
+
+      await Share.share({
+        message:
+          `${messageInicial}\n\n` +
+          `Ocorrência: ${ocorrencia.titulo}\n` +
+          `Bairro: ${ocorrencia.bairro}\n\n` +
+          `Descrição:\n${ocorrencia.descricao}\n\n` +
+          `Status: ${ocorrencia.status}\n` +
+          `Data: ${ocorrencia.data}\n\n` +
+          (
+            ocorrencia.status === 'Resolvido'
+              ? 'Juntos podemos construir uma cidade melhor.'
+              : ocorrencia.status === 'Em Andamento'
+              ? 'O problema já foi identificado e está sendo acompanhado.'
+              : 'Vamos trabalhar juntos para melhorar nossa cidade.'
+          ),
+      });
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  function obterCorStatus(status: string) {
+    switch (status) {
+      case 'Pendente':
+        return '#eab308';
+
+      case 'Em Andamento':
+        return '#f97316';
+
+      case 'Resolvido':
+        return '#22c55e';
+
+      default:
+        return '#ffffff';
+    }
+  }
+
+  function obterCorBorda(status: string) {
+    switch (status) {
+      case 'Pendente':
+        return '#eab308';
+
+      case 'Em Andamento':
+        return '#f97316';
+
+      case 'Resolvido':
+        return '#22c55e';
+
+      default:
+        return '#444';
+    }
+  }
+
+  const ocorrenciasFiltradas =
+    listaOcorrencias.filter((ocorrencia) => {
+      const atendeStatus =
+        filtroStatus === 'Total'
+          ? true
+          : ocorrencia.status === filtroStatus;
+
+      const atendePesquisa =
+        ocorrencia.titulo
+          .toLowerCase()
+          .includes(pesquisa.toLowerCase()) ||
+        ocorrencia.bairro
+          .toLowerCase()
+          .includes(pesquisa.toLowerCase());
+
+      return (
+        atendeStatus &&
+        atendePesquisa
+      );
+    });
 
   return (
     <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
+      style={styles.scrollView}
+      contentContainerStyle={{
+        flexGrow: 1,
+      }}
+    >
       <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
+        <ThemedText type="title" style={styles.title}>
+          Ocorrências
+        </ThemedText>
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
+        <ThemedText type="small" style={styles.subtitle}>
+          Problemas registrados pelos cidadãos.
+        </ThemedText>
 
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
+        <ThemedView style={styles.statsContainer}>
+          <Pressable
+            style={styles.pressableCard}
+            onPress={() => setFiltroStatus('Total')}
+          >
+            <ThemedView 
+              style={[
+                styles.statCard,
+                filtroStatus === 'Total' && styles.cardSelecionado,
+              ]}
+            >
+              <ThemedText>Total</ThemedText>
+              <ThemedText type="subtitle">
+                {listaOcorrencias.length}
               </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
             </ThemedView>
-          </Collapsible>
+          </Pressable>
 
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+          <Pressable
+            style={styles.pressableCard}
+            onPress={() =>
+              setFiltroStatus(
+                filtroStatus === 'Pendente' ? 'Total' : 'Pendente'
+              )
+            }
+          >
+            <ThemedView 
+              style={[
+                styles.statCard,
+                filtroStatus === 'Pendente' && styles.cardSelecionado,
+              ]}
+            >
+              <ThemedText>Pendentes</ThemedText>
+              <ThemedText type="subtitle">
+                {
+                  listaOcorrencias.filter(
+                    (o) => o.status === 'Pendente'
+                  ).length
+                }
+              </ThemedText>
+            </ThemedView>
+          </Pressable>
 
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+          <Pressable
+            style={styles.pressableCard}
+            onPress={() =>
+              setFiltroStatus(
+                filtroStatus === 'Em Andamento' ? 'Total' : 'Em Andamento'
+              )
+            }
+          >
+            <ThemedView 
+              style={[
+                styles.statCard,
+                filtroStatus === 'Em Andamento' && styles.cardSelecionado,
+              ]}
+            >
+              <ThemedText>Andamento</ThemedText>
+              <ThemedText type="subtitle">
+                {
+                  listaOcorrencias.filter(
+                    (o) => o.status === 'Em Andamento'
+                  ).length
+                }
+              </ThemedText>
+            </ThemedView>
+          </Pressable>
 
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
+          <Pressable
+            style={styles.pressableCard}
+            onPress={() =>
+              setFiltroStatus(
+                filtroStatus === 'Resolvido' ? 'Total' : 'Resolvido'
+              )
+            }
+          >
+            <ThemedView 
+              style={[
+                styles.statCard,
+                filtroStatus === 'Resolvido' && styles.cardSelecionado,
+              ]}
+            >
+              <ThemedText>Resolvidas</ThemedText>
+              <ThemedText type="subtitle">
+                {
+                  listaOcorrencias.filter(
+                    (o) => o.status === 'Resolvido'
+                  ).length
+                }
+              </ThemedText>
+            </ThemedView>
+          </Pressable>
         </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
+
+        <TextInput
+          placeholder="Pesquisar por título ou bairro..."
+          placeholderTextColor="#888"
+          style={styles.searchInput}
+          value={pesquisa}
+          onChangeText={setPesquisa}
+        />
+
+        {ocorrenciasFiltradas.map((ocorrencia) => (
+          <ThemedView
+            key={ocorrencia.id}
+            type="backgroundElement"
+            style={[
+              styles.card,
+              {
+                borderLeftWidth: 5,
+                borderLeftColor: obterCorBorda(
+                  ocorrencia.status
+                ),
+              },
+            ]}
+          >
+            <ThemedText type="subtitle">
+              {ocorrencia.titulo}
+            </ThemedText>
+
+            <ThemedText>
+              Bairro: {ocorrencia.bairro}
+            </ThemedText>
+
+            <ThemedText>
+              Descrição: {ocorrencia.descricao}
+            </ThemedText>
+
+            <ThemedText>
+              Data: {ocorrencia.data}
+            </ThemedText>
+
+            <ThemedText
+              style={{
+                color: obterCorStatus(ocorrencia.status),
+                fontWeight: '600',
+              }}
+            >
+              ● {ocorrencia.status}
+            </ThemedText>
+
+            <ThemedView style={styles.actionsContainer}>
+              <Pressable
+                style={styles.editButton}
+                onPress={() =>
+                  atualizarStatus(ocorrencia.id)
+                }
+              >
+                <ThemedText style={styles.editButtonText}>
+                  Atualizar Status
+                </ThemedText>
+              </Pressable>
+
+              <Pressable
+                style={styles.shareButton}
+                onPress={() =>
+                  compartirOcorrencia(ocorrencia)
+                }
+              >
+                <ThemedText style={styles.shareButtonText}>
+                  Compartilhar
+                </ThemedText>
+              </Pressable>
+
+              <Pressable
+                style={styles.deleteButton}
+                onPress={() =>
+                  excluirOcorrencia(ocorrencia.id)
+                }
+              >
+                <ThemedText style={styles.deleteButtonText}>
+                  Excluir
+                </ThemedText>
+              </Pressable>
+            </ThemedView>
+          </ThemedView>
+        ))}
       </ThemedView>
     </ScrollView>
   );
@@ -128,53 +380,111 @@ export default function TabTwoScreen() {
 const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
+    backgroundColor: '#000000',
   },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
+
   container: {
+    flex: 1,
+    minHeight: '100%',
     maxWidth: MaxContentWidth,
-    flexGrow: 1,
+    alignSelf: 'center',
+    width: '100%',
+    padding: Spacing.four,
+    paddingTop: 80,
+    gap: Spacing.four,
   },
-  titleContainer: {
-    gap: Spacing.three,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
-  },
-  centerText: {
+
+  title: {
     textAlign: 'center',
   },
-  pressed: {
-    opacity: 0.7,
+
+  subtitle: {
+    textAlign: 'center',
   },
-  linkButton: {
+
+  statsContainer: {
     flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 10,
   },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+
+  pressableCard: {
+    flex: 1,
+    minWidth: 120,
   },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
+
+  statCard: {
     width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
+    padding: 12,
+    borderRadius: 10,
+    alignItems: 'center',
+    backgroundColor: '#1e1e1e',
   },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+
+  card: {
+    padding: Spacing.four,
+    borderRadius: Spacing.four,
+    gap: Spacing.two,
+  },
+
+  actionsContainer: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+    backgroundColor: 'transparent',
+  },
+
+  editButton: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    backgroundColor: '#f59e0b',
+  },
+
+  editButtonText: {
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+
+  shareButton: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    backgroundColor: '#2563eb',
+  },
+
+  shareButtonText: {
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+
+  deleteButton: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 8,
+    alignItems: 'center',
+    backgroundColor: '#dc2626',
+  },
+
+  deleteButtonText: {
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+
+  cardSelecionado: {
+    borderWidth: 2,
+    borderColor: '#2563eb',
+  },
+
+  searchInput: {
+    borderWidth: 1,
+    borderColor: '#444',
+    borderRadius: 10,
+    padding: 12,
+    backgroundColor: '#1e1e1e',
+    color: '#ffffff',
+    marginTop: 10,
   },
 });
