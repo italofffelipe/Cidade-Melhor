@@ -73,7 +73,10 @@ export default function NewOccurrenceScreen() {
       }}
     >
       <ThemedView style={styles.container}>
-        <ThemedText type="title">
+        <ThemedText
+          type="title"
+          style={{ textAlign: 'center' }}
+        >
           Nova Ocorrência
         </ThemedText>
 
