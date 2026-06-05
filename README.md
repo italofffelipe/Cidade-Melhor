@@ -81,6 +81,20 @@ npx expo start
 
 Moradores que desejam registrar e acompanhar problemas urbanos em sua região.
 
+## Capturas de Tela
+
+### Tela Inicial
+
+![Tela Inicial](screenshots/home.png)
+
+### Ocorrências
+
+![Ocorrências](screenshots/occurrences.png)
+
+### Nova Ocorrência
+
+![Nova Ocorrência](screenshots/new-occurrence.png)
+
 ## Versão
 
 Cidade Melhor v1.0
